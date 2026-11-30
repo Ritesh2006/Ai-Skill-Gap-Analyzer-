@@ -10,6 +10,7 @@ class MongoDBManager:
     client: Optional[AsyncIOMotorClient] = None
     db: Optional[AsyncIOMotorDatabase] = None
     is_connected: bool = False
+    init_attempted: bool = False
 
 
 mongo_manager = MongoDBManager()
@@ -55,6 +56,7 @@ async def get_db():
 
 async def init_mongo_db():
     """Initializes MongoDB connection and ensures required indexes if configured."""
+    mongo_manager.init_attempted = True
     if not _is_valid_mongo_uri(settings.MONGODB_URL):
         mongo_manager.is_connected = False
         logger.info("MongoDB URI contains unfilled placeholder; using Persistent Local Storage.")

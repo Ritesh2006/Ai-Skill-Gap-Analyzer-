@@ -1,4 +1,14 @@
+const normalizeBaseUrl = (rawUrl) => {
+  const trimmed = (rawUrl || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  return trimmed.endsWith('/api/v1') ? trimmed : `${trimmed}/api/v1`;
+};
+
 const getApiBaseUrl = () => {
+  const envBase = normalizeBaseUrl(import.meta.env.VITE_API_URL);
+  if (envBase) {
+    return envBase;
+  }
   if (typeof window !== 'undefined') {
     if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
       return 'http://localhost:8000/api/v1';
@@ -26,9 +36,30 @@ async function request(endpoint, options = {}) {
     headers,
   });
 
-  const json = await response.json();
-  if (!response.ok || json.success === false) {
-    throw new Error(json.error?.message || json.detail || 'API Request Failed');
+  const contentType = response.headers.get('content-type') || '';
+  const rawText = await response.text();
+  let json = null;
+
+  if (rawText) {
+    try {
+      json = JSON.parse(rawText);
+    } catch {
+      json = null;
+    }
+  }
+
+  if (!response.ok || (json && json.success === false)) {
+    const message =
+      json?.error?.message ||
+      json?.detail ||
+      (!contentType.includes('application/json')
+        ? `API endpoint unavailable (HTTP ${response.status})`
+        : `API Request Failed (HTTP ${response.status})`);
+    throw new Error(message);
+  }
+
+  if (!json) {
+    throw new Error(`Invalid JSON response from ${endpoint}`);
   }
 
   return json.data;

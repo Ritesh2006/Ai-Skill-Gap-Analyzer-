@@ -1,11 +1,32 @@
 import json
 import logging
+import os
+import tempfile
 from pathlib import Path
 from typing import Dict, Any, Optional, List
 
 logger = logging.getLogger("uvicorn.error")
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+def _resolve_data_dir() -> Path:
+    default_dir = Path(__file__).resolve().parent.parent / "data"
+    if os.getenv("VERCEL") or os.getenv("VERCEL_ENV"):
+        tmp_dir = Path(tempfile.gettempdir()) / "ai_career_navigator_data"
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        return tmp_dir
+    try:
+        default_dir.mkdir(parents=True, exist_ok=True)
+        probe = default_dir / ".write_probe"
+        probe.touch()
+        probe.unlink(missing_ok=True)
+        return default_dir
+    except OSError:
+        tmp_dir = Path(tempfile.gettempdir()) / "ai_career_navigator_data"
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        return tmp_dir
+
+
+DATA_DIR = _resolve_data_dir()
 LOCAL_DB_FILE = DATA_DIR / "local_storage.json"
 
 DEFAULT_STRUCTURE: Dict[str, Any] = {
