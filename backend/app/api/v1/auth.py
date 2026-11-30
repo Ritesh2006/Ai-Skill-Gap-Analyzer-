@@ -95,6 +95,22 @@ async def login(payload: LoginRequest):
             "full_name": "Admin" if is_admin else "Alex",
             "role": "ADMIN" if is_admin else "STUDENT"
         }
+        try:
+            db = get_database()
+            if db is not None:
+                await db.users.update_one(
+                    {"email": email_clean},
+                    {
+                        "$setOnInsert": {
+                            **user_data,
+                            "is_active": True,
+                            "created_at": datetime.now(timezone.utc).isoformat(),
+                        }
+                    },
+                    upsert=True,
+                )
+        except Exception as e:
+            print(f"[auth.login] Demo MongoDB sync notice: {e}")
         token = create_access_token(subject=user_data["email"], role=user_data["role"], full_name=user_data["full_name"])
         print(f"[auth.login] Demo user login successful for: {email_clean}")
         return StandardResponse(

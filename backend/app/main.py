@@ -3,7 +3,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.v1.router import api_router
-from app.core.database import init_mongo_db, close_mongo_db, mongo_manager
+from app.core.database import init_mongo_db, close_mongo_db, mongo_manager, should_attempt_init
 
 
 @asynccontextmanager
@@ -34,7 +34,7 @@ app.add_middleware(
 @app.middleware("http")
 async def ensure_database_initialized(request: Request, call_next):
     # Serverless runtimes (e.g., Vercel) may invoke ASGI without startup lifespan.
-    if not mongo_manager.init_attempted:
+    if should_attempt_init():
         await init_mongo_db()
     return await call_next(request)
 
@@ -60,7 +60,9 @@ async def health():
         "status": "healthy",
         "version": settings.VERSION,
         "database_engine": "MongoDB Async Engine" if mongo_manager.is_connected else "Persistent Local Storage",
+        "database_name": settings.MONGODB_DB_NAME,
         "mongodb_connected": mongo_manager.is_connected,
+        "mongodb_status": mongo_manager.last_status,
         "llm_configured": {
             "gemini": bool((settings.GEMINI_API_KEY or "").strip()),
             "llama": bool((settings.LLAMA_API_KEY or "").strip()),
