@@ -1,0 +1,233 @@
+version: '3.8'
+
+services:
+  # ============================================================================
+  # 1. LOAD BALANCER & REVERSE PROXY GATEWAY (NGINX)
+  # ============================================================================
+  loadbalancer:
+    build:
+      context: ./docker/nginx
+      dockerfile: Dockerfile
+    container_name: career_nav_loadbalancer
+    ports:
+      - "80:80"
+      - "8000:80"
+    depends_on:
+      - auth-service-1
+      - auth-service-2
+      - career-service-1
+      - career-service-2
+      - ai-service-1
+      - ai-service-2
+      - frontend
+    networks:
+      - career_nav_net
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1/lb-health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    restart: always
+
+  # ============================================================================
+  # 2. MICROSERVICE CLUSTER: AUTH & IDENTITY (2 REPLICAS, LEAST CONNECTIONS)
+  # ============================================================================
+  auth-service-1:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: career_nav_auth_1
+    command: ["uvicorn", "app.microservices.auth_service:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "2"]
+    environment:
+      - PORT=8001
+      - MONGODB_URL=mongodb://mongodb:27017
+      - MONGODB_DB_NAME=career_navigator
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=super-secret-jwt-key-replace-in-production-32-chars
+      - ENVIRONMENT=production
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - career_nav_net
+    restart: always
+
+  auth-service-2:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: career_nav_auth_2
+    command: ["uvicorn", "app.microservices.auth_service:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "2"]
+    environment:
+      - PORT=8001
+      - MONGODB_URL=mongodb://mongodb:27017
+      - MONGODB_DB_NAME=career_navigator
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=super-secret-jwt-key-replace-in-production-32-chars
+      - ENVIRONMENT=production
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - career_nav_net
+    restart: always
+
+  # ============================================================================
+  # 3. MICROSERVICE CLUSTER: CAREER & SKILLS (2 REPLICAS, LEAST CONNECTIONS)
+  # ============================================================================
+  career-service-1:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: career_nav_career_1
+    command: ["uvicorn", "app.microservices.career_service:app", "--host", "0.0.0.0", "--port", "8002", "--workers", "2"]
+    environment:
+      - PORT=8002
+      - MONGODB_URL=mongodb://mongodb:27017
+      - MONGODB_DB_NAME=career_navigator
+      - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=production
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - career_nav_net
+    restart: always
+
+  career-service-2:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: career_nav_career_2
+    command: ["uvicorn", "app.microservices.career_service:app", "--host", "0.0.0.0", "--port", "8002", "--workers", "2"]
+    environment:
+      - PORT=8002
+      - MONGODB_URL=mongodb://mongodb:27017
+      - MONGODB_DB_NAME=career_navigator
+      - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=production
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - career_nav_net
+    restart: always
+
+  # ============================================================================
+  # 4. MICROSERVICE CLUSTER: AI MULTI-AGENT & ORCHESTRATION (2 REPLICAS)
+  # ============================================================================
+  ai-service-1:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: career_nav_ai_1
+    command: ["uvicorn", "app.microservices.ai_service:app", "--host", "0.0.0.0", "--port", "8003", "--workers", "2"]
+    environment:
+      - PORT=8003
+      - MONGODB_URL=mongodb://mongodb:27017
+      - MONGODB_DB_NAME=career_navigator
+      - REDIS_URL=redis://redis:6379/0
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - LLAMA_API_KEY=${LLAMA_API_KEY:-}
+      - LLAMA_BASE_URL=${LLAMA_BASE_URL:-https://api.groq.com/openai/v1}
+      - LLAMA_MODEL=${LLAMA_MODEL:-llama-3.3-70b-versatile}
+      - LLM_PROVIDER=${LLM_PROVIDER:-llama3}
+      - ENVIRONMENT=production
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - career_nav_net
+    restart: always
+
+  ai-service-2:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: career_nav_ai_2
+    command: ["uvicorn", "app.microservices.ai_service:app", "--host", "0.0.0.0", "--port", "8003", "--workers", "2"]
+    environment:
+      - PORT=8003
+      - MONGODB_URL=mongodb://mongodb:27017
+      - MONGODB_DB_NAME=career_navigator
+      - REDIS_URL=redis://redis:6379/0
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - LLAMA_API_KEY=${LLAMA_API_KEY:-}
+      - LLAMA_BASE_URL=${LLAMA_BASE_URL:-https://api.groq.com/openai/v1}
+      - LLAMA_MODEL=${LLAMA_MODEL:-llama-3.3-70b-versatile}
+      - LLM_PROVIDER=${LLM_PROVIDER:-llama3}
+      - ENVIRONMENT=production
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - career_nav_net
+    restart: always
+
+  # ============================================================================
+  # 5. FRONTEND SPA (VITE + REACT 18)
+  # ============================================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: career_nav_frontend
+    ports:
+      - "3000:3000"
+    networks:
+      - career_nav_net
+    restart: always
+
+  # ============================================================================
+  # 6. DATABASES & STORAGE (MONGODB 7.0 & REDIS 7)
+  # ============================================================================
+  mongodb:
+    image: mongo:7.0
+    container_name: career_nav_mongodb
+    environment:
+      - MONGO_INITDB_DATABASE=career_navigator
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - career_nav_net
+    restart: always
+
+  redis:
+    image: redis:7-alpine
+    container_name: career_nav_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - career_nav_net
+    restart: always
+
+volumes:
+  mongo_data:
+
+networks:
+  career_nav_net:
+    driver: bridge

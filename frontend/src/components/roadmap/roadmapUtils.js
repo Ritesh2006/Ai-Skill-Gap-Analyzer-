@@ -1,0 +1,184 @@
+import {
+  Code,
+  Database,
+  Brain,
+  Rocket,
+  Terminal,
+  Zap,
+  Cpu,
+} from 'lucide-react';
+
+export const QUICK_TOPICS = [
+  { label: 'LLMs & RAG Systems', tag: 'GenAI' },
+  { label: 'Full Stack React & FastAPI', tag: 'Full Stack' },
+  { label: 'System Design & Scale', tag: 'Architecture' },
+  { label: 'Cloud & Kubernetes', tag: 'Infra' },
+  { label: 'Data Engineering & SQL', tag: 'Data' },
+];
+
+export const ROLE_OPTIONS = [
+  'Machine Learning Engineer',
+  'Software Engineer',
+  'Data Scientist',
+  'Full Stack AI Architect',
+  'Frontend Developer',
+  'Backend Developer',
+  'Cloud Security Architect',
+  'DevOps & MLOps Engineer',
+];
+
+export const WEEKLY_PACE_OPTIONS = [5, 10, 15, 25];
+
+const STAGE_PALETTES = [
+  {
+    accentHex: '#F43F5E',
+    accentText: 'text-rose-600 dark:text-rose-400',
+    badgeBg: 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-300',
+    topBar: 'from-rose-500 via-pink-500 to-rose-400',
+    glowBg: 'from-rose-500/10 via-transparent to-transparent',
+    dotClass: 'bg-rose-500',
+  },
+  {
+    accentHex: '#06B6D4',
+    accentText: 'text-cyan-600 dark:text-cyan-400',
+    badgeBg: 'bg-cyan-500/10 border-cyan-500/25 text-cyan-700 dark:text-cyan-300',
+    topBar: 'from-cyan-500 via-sky-500 to-blue-500',
+    glowBg: 'from-cyan-500/10 via-transparent to-transparent',
+    dotClass: 'bg-cyan-500',
+  },
+  {
+    accentHex: '#6366F1',
+    accentText: 'text-indigo-600 dark:text-indigo-400',
+    badgeBg: 'bg-indigo-500/10 border-indigo-500/25 text-indigo-700 dark:text-indigo-300',
+    topBar: 'from-indigo-500 via-blue-500 to-violet-500',
+    glowBg: 'from-indigo-500/10 via-transparent to-transparent',
+    dotClass: 'bg-indigo-500',
+  },
+  {
+    accentHex: '#10B981',
+    accentText: 'text-emerald-600 dark:text-emerald-400',
+    badgeBg: 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-300',
+    topBar: 'from-emerald-500 via-teal-500 to-cyan-500',
+    glowBg: 'from-emerald-500/10 via-transparent to-transparent',
+    dotClass: 'bg-emerald-500',
+  },
+  {
+    accentHex: '#8B5CF6',
+    accentText: 'text-violet-600 dark:text-violet-400',
+    badgeBg: 'bg-violet-500/10 border-violet-500/25 text-violet-700 dark:text-violet-300',
+    topBar: 'from-violet-500 via-purple-500 to-fuchsia-500',
+    glowBg: 'from-violet-500/10 via-transparent to-transparent',
+    dotClass: 'bg-violet-500',
+  },
+  {
+    accentHex: '#F59E0B',
+    accentText: 'text-amber-600 dark:text-amber-400',
+    badgeBg: 'bg-amber-500/10 border-amber-500/25 text-amber-700 dark:text-amber-300',
+    topBar: 'from-amber-500 via-orange-500 to-yellow-500',
+    glowBg: 'from-amber-500/10 via-transparent to-transparent',
+    dotClass: 'bg-amber-500',
+  },
+];
+
+export const getBranchTheme = (index = 0) => STAGE_PALETTES[index % STAGE_PALETTES.length];
+
+export const getIconComponent = (name) => {
+  switch (name?.toLowerCase()) {
+    case 'database':
+      return Database;
+    case 'cpu':
+      return Cpu;
+    case 'terminal':
+      return Terminal;
+    case 'brain':
+      return Brain;
+    case 'sparkles':
+      return Zap;
+    case 'rocket':
+      return Rocket;
+    case 'code':
+    default:
+      return Code;
+  }
+};
+
+export const getStudentRank = (pct) => {
+  if (pct >= 90) {
+    return {
+      label: 'Track Master',
+      badgeClass: 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border-emerald-500/30',
+    };
+  }
+  if (pct >= 55) {
+    return {
+      label: 'Systems Architect',
+      badgeClass: 'text-cyan-700 dark:text-cyan-300 bg-cyan-500/15 border-cyan-500/30',
+    };
+  }
+  if (pct >= 20) {
+    return {
+      label: 'Core Builder',
+      badgeClass: 'text-violet-700 dark:text-violet-300 bg-violet-500/15 border-violet-500/30',
+    };
+  }
+  return {
+    label: 'Foundation Explorer',
+    badgeClass: 'text-amber-700 dark:text-amber-300 bg-amber-500/15 border-amber-500/30',
+  };
+};
+
+export const computeStudyETA = (remainingHours, weeklyHours) => {
+  if (!remainingHours || remainingHours <= 0) {
+    return { weeksLeft: 0, etaLabel: 'Completed' };
+  }
+  const safeWeekly = Math.max(1, weeklyHours || 10);
+  const weeksLeft = Math.max(1, Math.ceil(remainingHours / safeWeekly));
+  const targetDate = new Date();
+  targetDate.setDate(targetDate.getDate() + weeksLeft * 7);
+  const etaLabel = targetDate.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+  return { weeksLeft, etaLabel };
+};
+
+export const getDomainLabel = (url) => {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname.replace(/^www\./, '');
+  } catch {
+    return 'resource';
+  }
+};
+
+export const buildMarkdownSyllabus = (mindMapData, completedNodeIds) => {
+  if (!mindMapData) return '';
+  const lines = [
+    `# ${mindMapData.title || `${mindMapData.target_role} Learning Roadmap`}`,
+    '',
+    mindMapData.summary || '',
+    '',
+    `- **Target Track**: ${mindMapData.target_role}`,
+    `- **Total Estimated Study**: ${mindMapData.total_estimated_hours || 0} hours`,
+    `- **Generated By**: ${mindMapData.ai_provider || 'Live AI Architect'}`,
+    '',
+  ];
+
+  (mindMapData.branches || []).forEach((branch) => {
+    lines.push(`## Stage ${branch.stepNumber}: ${branch.title}`);
+    lines.push('');
+    (branch.subNodes || []).forEach((sub) => {
+      const mark = completedNodeIds[sub.id] ? 'x' : ' ';
+      lines.push(`- [${mark}] **${sub.number}. ${sub.title}** (${sub.estimatedHours}h)`);
+      if (sub.description) {
+        lines.push(`  - ${sub.description}`);
+      }
+      (sub.resources || []).forEach((res) => {
+        lines.push(`  - ${res.type}: [${res.name}](${res.url})`);
+      });
+    });
+    lines.push('');
+  });
+
+  return lines.join('\n');
+};
